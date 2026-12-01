@@ -251,10 +251,14 @@
   }
 
   // ------------------------------------------------------------------ close action camera (Misty's auto-follow arm)
+  // v9.13.2: pull the default close-up cam way up/back to match classic De() framing
+  // (height 16.15, z 17). Distance/pitch set so yaw=0 lands there from the shoulder pivot;
+  // min/max/zoom/boss/portraitExtra scaled by 22.28/2.85. pitchMax kept so the player can
+  // still orbit flatter; pitchMin widened so bossPitch fits.
   const CAM = {
-    shoulder: [0.55, 1.75, 0], distance: 2.85, minDistance: 1.4, maxDistance: 4.5, zoomStep: 0.35, fov: 46, portraitFov: 62, portraitExtra: 0.6,
+    shoulder: [0.55, 1.75, 0], distance: 22.28, minDistance: 10.94, maxDistance: 35.17, zoomStep: 2.74, fov: 46, portraitFov: 62, portraitExtra: 4.69,
     mouseSensitivity: 0.0035, autoFollowSpeed: 3.5, autoFollowMinSpeed: 1.2, followSmoothness: 18,
-    pitchMin: -0.85, pitchMax: 0.25, pitch0: -0.20, teleportSpeed: 40, bossDistance: 4.5, bossPitch: -0.45,
+    pitchMin: -1.20, pitchMax: 0.25, pitch0: -0.7028, teleportSpeed: 40, bossDistance: 35.17, bossPitch: -0.9528,
   };
   const C = {
     on: LS('tvCamClose') !== '0', auto: LS('tvCamAuto') !== '0',

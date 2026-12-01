@@ -1,4 +1,4 @@
-// Dark Logic Studios — The Void web v9.13.1: open overworld for Frostreach and Inferno.
+// Dark Logic Studios — The Void web v9.13.2: open overworld for Frostreach and Inferno.
 // The ring arena is gone for these two realms. Each realm is a walled valley (about 156 x 208 m) with paths,
 // a river with two bridges, a ridge with one pass, forests, cliffs and a sealed boss lair. The run order is
 // unchanged: Arena I, Arena II, the god essence crate (and the second crate), the God-Merge shrine, the realm
@@ -580,7 +580,7 @@ body.touch.tc-portrait #tvwMap{top:calc(172px + env(safe-area-inset-top,0px));ri
   requestAnimationFrame(frame);
 
   window.TVw = {
-    version: '9.13.1',
+    version: '9.13.2',
     on: (e) => S.on && (e === undefined || e === S.realm),
     active: () => S.on && !(window.TV && window.TV.boss),
     build, collide, projOut, go, walk, toGate, toApproach,
