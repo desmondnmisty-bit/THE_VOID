@@ -71,7 +71,7 @@
   };
   const RISE = { height: 3.2, duration: 1.1, flash: 0.25, shake: 0.24 };
   const CLIPS = {
-    ymir: { idle: 'idle', walk: 'walk', hit: 'hit_react', signature: 'Throne_of_Rime' },
+    ymir: { idle: 'Idle', walk: 'Walk', hit: 'Hit', signature: 'Attack' },
     ullr: { idle: 'idle', walk: 'walk', hit: 'hit_react', signature: 'Heart_Crystal_Volley' },
     pele: { idle: 'idle', walk: 'walk', hit: 'hit_react', signature: 'Lava_Vortex' },
     sekhmet: { idle: 'idle', walk: 'walk', hit: 'hit_react', signature: 'Sun_Wrath_Feast' },
@@ -609,6 +609,21 @@
     if (!window.TV3 || !TV3.model) return null;
     const rig = TV3.model(key, 1);
     if (!rig || !rig.root) return null;
+    // Rigged Ymir (v9.13.5): GLB clips are Ymir@Idle etc.; TV3.model keys the part after @.
+    // Alias the old pantheon names so idle/walk/hit_react/Throne_of_Rime still resolve.
+    if (key === 'ymir' && rig.anims) {
+      const a = rig.anims;
+      const alias = (dst, ...srcs) => { if (!a[dst]) { for (const s of srcs) if (a[s]) { a[dst] = a[s]; break; } } };
+      alias('idle', 'Idle');
+      alias('walk', 'Walk');
+      alias('run', 'Run');
+      alias('attack', 'Attack');
+      alias('hit_react', 'Hit');
+      alias('Hit', 'hit_react');
+      alias('Throne_of_Rime', 'Attack', 'Cast');
+      alias('Death', 'Death');
+      alias('Cast', 'Cast');
+    }
     if (TV3.Box3 && TV3.W) {
       const inner = rig.root.children[0] || rig.root;
       let box = new TV3.Box3().setFromObject(rig.root);

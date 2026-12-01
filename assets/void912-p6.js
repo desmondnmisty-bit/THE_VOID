@@ -90,36 +90,72 @@
   const STATS = { slams: 0, casts: 0, dashes: 0, lastAoe: null, lastBolt: null, glow: 0, maxSpeedMul: 1 };
   const bolts = [];
 
+  function findBone(root, name) {
+    let found = null;
+    root.traverse((o) => { if (!found && o.name === name) found = o; });
+    return found;
+  }
+  function setupDruidHold(h) {
+    if (h.__proc) return h.__proc.mot;
+    const t3 = window.TV3;
+    if (!t3 || !t3.or || !t3.Box3) return h.root;
+    const mot = new t3.or();
+    mot.name = 'DruidHold';
+    const kids = h.root.children.slice();
+    for (const c of kids) {
+      if (c.isLight || c === h.weaponGlow) continue;
+      h.root.remove(c);
+      mot.add(c);
+    }
+    h.root.add(mot);
+    const box = new t3.Box3().setFromObject(mot);
+    if (isFinite(box.min.y)) mot.position.y -= box.min.y;
+    h.__proc = { mot, baseY: mot.position.y };
+    return mot;
+  }
   function dressDruid(h) {
     const f = FX(), T = f.T;
     if (!h || h.hero !== 'druid' || h.druid) return;
+    const hold = setupDruidHold(h);
     const tint = new T.Color().setRGB(DR.tint[0], DR.tint[1], DR.tint[2], 'srgb');
     const bodyMats = [];
     let Std = null;
     h.root.traverse((o) => {
       if (!o.isMesh || !o.material) return;
       const ms = Array.isArray(o.material) ? o.material : [o.material];
-      const cl = ms.map((m) => { const c = m.clone(); if (c.color) c.color.lerp(tint, 0.45); if (c.emissive) { bodyMats.push(c); } if (!Std && c.isMeshStandardMaterial) Std = c.constructor; return c; });
+      const cl = ms.map((m) => { const c = m.clone(); if (c.color) c.color.lerp(tint, 0.12); if (c.emissive) { bodyMats.push(c); } if (!Std && c.isMeshStandardMaterial) Std = c.constructor; return c; });
       o.material = Array.isArray(o.material) ? cl : cl[0];
     });
     const Mat = Std || T.Basic;
-    // placeholder hammer: handle + rune-blue head (Godot builds the same from primitives + rune stone)
+    // placeholder hammer: handle + rune-blue head. Parent to hand.R so the slam/cast clips carry it.
     const hammer = new T.Mesh(new T.Cyl(0.045, 0.055, DR.handle, 10), new Mat({ color: 0x525c6b, roughness: 0.6 }));
-    hammer.position.set(DR.hold[0], DR.hold[1], DR.hold[2]);
-    hammer.rotation.set(-18 * Math.PI / 180, 0, 12 * Math.PI / 180);
     const headMat = new Mat({ color: 0x4f86b0, emissive: tint.clone(), emissiveIntensity: 0.12, roughness: 0.3, metalness: 0.2 });
     const head = new T.Mesh(new T.Cyl(DR.headSize * 0.36, DR.headSize * 0.36, DR.headSize, 8), headMat);
     head.rotation.z = Math.PI / 2; head.position.y = DR.handle * 0.5;
     hammer.add(head);
     hammer.name = 'IceHammer';
-    h.root.add(hammer);
+    const hand = findBone(h.root, 'hand.R') || findBone(h.root, 'hand.L');
+    let hammerBone = false;
+    if (hand) {
+      // hand lives under the hero scale (2.015); keep world size by inverting it
+      hammer.scale.setScalar(1 / 2.015);
+      // bone Y points to the fingers; sit the grip in the palm, handle along the bone
+      hammer.position.set(0, 0.02, 0);
+      hammer.rotation.set(Math.PI / 2, 0, 0);
+      hand.add(hammer);
+      hammerBone = true;
+    } else {
+      hammer.position.set(DR.hold[0], DR.hold[1], DR.hold[2]);
+      hammer.rotation.set(-18 * Math.PI / 180, 0, 12 * Math.PI / 180);
+      hold.add(hammer);
+    }
     // glowing tattoo rune bands (chest, belly, both arms)
     const bands = [];
     for (const b of [[0, 1.42, 0, 0.40], [0, 1.12, 0, 0.36], [0.6, 1.18, 0, 0.13], [-0.6, 1.18, 0, 0.13]]) {
       const m = new T.Mesh(new T.Cyl(b[3] + 0.02, b[3] + 0.02, 0.05, 32, 1, true), new T.Basic({ color: 0xffffff, side: 2, transparent: true, opacity: 0.95, depthWrite: false, blending: 2 }));
-      m.position.set(b[0], b[1], b[2]); m.renderOrder = 3; h.root.add(m); bands.push(m);
+      m.position.set(b[0], b[1], b[2]); m.renderOrder = 3; hold.add(m); bands.push(m);
     }
-    h.druid = { hammer, head, headMat, bands, bodyMats, pulse: 0, glow: 0, bucket: 0, magicCD: 0, swing: 0 };
+    h.druid = { hammer, head, headMat, bands, bodyMats, pulse: 0, glow: 0, bucket: 0, magicCD: 0, swing: 0, hammerBone };
     h.dashCD = 0; h.druidBusy = 0;
     setBodyTint(h, DR.bodyTintIdle);
     applyGlow(h, 0);
@@ -167,7 +203,7 @@
     d.pulse = 1; STATS.slams++;
     h.atkCD = DR.hammerCooldown * (f.L.mods.rateMul || 1);
     h.druidBusy = DR.busy; h.lockT = DR.busy; d.swing = 1;
-    h.play(h.has && h.has('CrossRendRelease') ? 'CrossRendRelease' : 'Combo3', { once: !0, speed: 1.3 });
+    h.play(h.has && h.has('Attack') ? 'Attack' : (h.has && h.has('CrossRendRelease') ? 'CrossRendRelease' : 'Combo3'), { once: !0, speed: 1.3 });
     const o = strikePoint(h);
     const dmg = lerp(DR.minHammerDamage, DR.maxHammerDamage, c) * (f.L.mods.dmgMul || 1);
     const radius = DR.hammerRadius * lerp(1, 1.3, c);
@@ -187,7 +223,7 @@
     d.magicCD = DR.magicCooldown; d.pulse = 1; STATS.casts++;
     h.charging = false; h.charge = 0;
     h.druidBusy = DR.castBusy; h.lockT = DR.castBusy;
-    h.play('Combo3', { once: !0, speed: 1.3 });
+    h.play(h.has && h.has('Cast') ? 'Cast' : 'Combo3', { once: !0, speed: 1.3 });
     const T = f.T, dir = facingDir(h), o = strikePoint(h).setY(1.2);
     const mesh = new T.Mesh(new T.Cyl(0.16, 0.16, 0.9, 10), new T.Basic({ color: new T.Color(0x8cfaff).multiplyScalar(4), transparent: true, opacity: 0.95, blending: 2, depthWrite: false }));
     mesh.position.copy(o); mesh.rotation.x = Math.PI / 2; mesh.rotation.z = -Math.atan2(dir.x, dir.z) * 0; // aligned below
@@ -243,11 +279,13 @@
         if (bucket !== d.bucket && bucket > 0) { d.bucket = bucket; setBodyTint(h, lerp(DR.bodyTintIdle, DR.bodyTintPeak, bucket / DR.tintBuckets)); }
       }
     }
-    // hammer swing: raise while charging, snap down on a slam
+    // If the hammer is on a hand bone, the Attack/Cast clips carry it. Otherwise keep the old procedural swing.
     const hm = d.hammer;
     d.swing = Math.max(0, d.swing - dt * 3.2);
-    const lift = h.charging ? h.charge : 0;
-    hm.rotation.x = -18 * Math.PI / 180 - lift * 1.4 + d.swing * 2.2;
+    if (!d.hammerBone) {
+      const lift = h.charging ? h.charge : 0;
+      hm.rotation.x = -18 * Math.PI / 180 - lift * 1.4 + d.swing * 2.2;
+    }
   }
 
   // ------------------------------------------------------------------ close action camera (Misty's auto-follow arm)

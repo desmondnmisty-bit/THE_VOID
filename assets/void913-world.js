@@ -1,4 +1,4 @@
-// Dark Logic Studios — The Void web v9.13.2: open overworld for Frostreach and Inferno.
+// Dark Logic Studios — The Void web v9.13.3: open overworld for Frostreach and Inferno.
 // The ring arena is gone for these two realms. Each realm is a walled valley (about 156 x 208 m) with paths,
 // a river with two bridges, a ridge with one pass, forests, cliffs and a sealed boss lair. The run order is
 // unchanged: Arena I, Arena II, the god essence crate (and the second crate), the God-Merge shrine, the realm
@@ -393,6 +393,22 @@
     }
     if (frost) { instanceGLB(P, 'f_pine_a', glbTrees); instanceGLB(P, 'f_pine_b', glbTrees2); }
     else instanceGLB(P, 'f_charred_tree', glbTrees);
+    // v9.13.3: 3 ruined temples at Inferno arena rims (r~26-28), instanced (shared geo), solid addCircle colliders
+    if (!frost) {
+      const temples = [];
+      const a1 = L.locs.arena1, a2 = L.locs.arena2;
+      const spots = [
+        { loc: a1, ang: 0.85, r: 26.5, h: 11 },
+        { loc: a1, ang: 4.15, r: 28, h: 10 },
+        { loc: a2, ang: 2.15, r: 27, h: 10.5 },
+      ];
+      for (const s of spots) {
+        const x = s.loc.x + Math.cos(s.ang) * s.r, z = s.loc.z + Math.sin(s.ang) * s.r;
+        temples.push({ x, z, h: s.h, ry: s.ang + Math.PI });
+        addCircle(x, z, s.h * 0.38);
+      }
+      instanceGLB(P, 'ruined_temple', temples);
+    }
     instancePrim(P, new t3.Qa(1, 0), rkMat, fieldRocks, frost ? [0x5d6e84, 0x75889e] : [0x2e2420, 0x3b2c26]);
     for (let i = 0; i < 26; i++) { const x = rr(b.x0 + 4, b.x1 - 4), z = rr(b.z0 + 4, b.z1 - 4); if (free(x, z, 1.2)) { glbRocks.push({ x, z, h: rr(1.6, 2.8), ry: rr(0, TAU) }); addCircle(x, z, 1.3); } }
     instanceGLB(P, frost ? 'f_ice_rock' : 'f_lava_rock', glbRocks);
@@ -580,7 +596,7 @@ body.touch.tc-portrait #tvwMap{top:calc(172px + env(safe-area-inset-top,0px));ri
   requestAnimationFrame(frame);
 
   window.TVw = {
-    version: '9.13.2',
+    version: '9.13.3',
     on: (e) => S.on && (e === undefined || e === S.realm),
     active: () => S.on && !(window.TV && window.TV.boss),
     build, collide, projOut, go, walk, toGate, toApproach,
